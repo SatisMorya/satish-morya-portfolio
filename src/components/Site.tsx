@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, FormEvent } from "react";
 import dynamic from "next/dynamic";
 import { motion } from "motion/react";
 import {
+  Linkedin,
   Globe2,
   LayoutGrid,
   Github,
@@ -15,7 +16,6 @@ import {
   Search,
   Download,
   Printer,
-  BookOpen,
   ChartColumn,
   CodeXml,
   BrainCircuit,
@@ -116,7 +116,7 @@ function Git() {
     </section>
   );
 }
-function Contact({ email }: { email: string }) {
+function Contact({ email, linkedin }: { email: string; linkedin: string }) {
   const [status, set] = useState("");
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -139,6 +139,12 @@ function Contact({ email }: { email: string }) {
       <h2>Let’s Work Together</h2>
       <p>Interested in a dashboard, an ML project or a role on your team?</p>
       <div className="row">
+        {linkedin && (
+          <a className="btn primary" href={linkedin}>
+            <Linkedin />
+            Connect on LinkedIn
+          </a>
+        )}
         <a href={gh} className="btn">
           <Github />
           GitHub
@@ -288,6 +294,16 @@ export default function Site({ route: r }: { route: string }) {
     catalog = r === "projects",
     detail = r.startsWith("projects/");
   const resume = safe(info.resume);
+  const linkedin =
+    safe(info.linkedin) || "https://www.linkedin.com/in/satish-m-8ba531293/";
+  const [broken, failed] = useState(false);
+  const portrait = broken
+    ? ""
+    : safe(info.photo) || process.env.NEXT_PUBLIC_PORTRAIT || "";
+  const [focus, choose] = useState("All");
+  const featured = ps.slice(0, 4);
+  const featuredGroups = Array.from(new Set(featured.map((p) => p.category)));
+
   const skills = info.skills
     .split(",")
     .map((s) => s.trim())
@@ -305,8 +321,8 @@ export default function Site({ route: r }: { route: string }) {
           <nav className={menu ? "open" : ""}>
             {[
               "Home",
-              "About",
               "Projects",
+              "About",
               "Experience",
               ...(resume ? ["Contact"] : []),
             ].map((s, i) => {
@@ -364,20 +380,19 @@ export default function Site({ route: r }: { route: string }) {
       <main id="main">
         {home && (
           <section className="hero">
-            <div className="wrap stage">
+            <div className={"wrap stage" + (portrait ? " with-photo" : "")}>
               <div className="intro">
                 <div className="eyebrow hello">
                   <Globe2 size={16} /> Jaipur, India <span>/</span> <Clock />
                 </div>
                 <h1>
-                  Satish
-                  <br />
+                  Satish <br />
                   Morya<span>.</span>
                 </h1>
                 <h3>{info.title}</h3>
                 <p>
                   {info.bio === profile.bio
-                    ? "I build dashboards and machine learning tools that turn messy data into clear decisions."
+                    ? "I’m a final-year computer science student at Apex University. I use Python, SQL and Power BI to explore data and build interactive tools."
                     : info.bio}
                 </p>
                 <div className="row buttons">
@@ -385,26 +400,43 @@ export default function Site({ route: r }: { route: string }) {
                     <LayoutGrid />
                     View projects
                   </a>
-                  {resume ? (
-                    <a className="btn" href="/resume/">
-                      <BookOpen />
-                      View Resume
-                    </a>
-                  ) : (
-                    <a className="btn github" href={gh}>
-                      <Github />
-                      GitHub
+                  <a
+                    href={gh}
+                    className="network"
+                    aria-label="GitHub profile"
+                    title="GitHub"
+                  >
+                    <Github />
+                  </a>
+                  <a
+                    href={linkedin}
+                    className="network"
+                    aria-label="LinkedIn profile"
+                    title="LinkedIn"
+                  >
+                    <Linkedin />
+                  </a>
+                  {info.email && (
+                    <a
+                      className="network"
+                      href={"mailto:" + info.email}
+                      aria-label="Email"
+                    >
+                      <Mail />
                     </a>
                   )}
                 </div>
-                <div className="row place">
-                  {safe(info.linkedin) && <a href={info.linkedin}>LinkedIn</a>}
-                  {info.email && <a href={"mailto:" + info.email}>Email</a>}
-                </div>
                 {info.availability && <p>{info.availability}</p>}
               </div>
-              {safe(info.photo) ? (
-                <img className="portrait" src={info.photo} alt="Satish Morya" />
+              {portrait ? (
+                <figure className="profile-shot">
+                  <img
+                    src={portrait}
+                    alt="Satish Morya"
+                    fetchPriority="high"
+                    onError={() => failed(true)}
+                  />
+                </figure>
               ) : (
                 <Terrain />
               )}
@@ -427,6 +459,22 @@ export default function Site({ route: r }: { route: string }) {
                   </a>
                 )}
               </div>
+              {home && featuredGroups.length > 1 && (
+                <div
+                  className="row project-tabs"
+                  aria-label="Filter selected projects"
+                >
+                  {["All", ...featuredGroups].map((f) => (
+                    <button
+                      key={f}
+                      aria-pressed={focus === f}
+                      onClick={() => choose(f)}
+                    >
+                      {f}
+                    </button>
+                  ))}
+                </div>
+              )}
               {catalog && (
                 <>
                   <label className="search">
@@ -467,7 +515,12 @@ export default function Site({ route: r }: { route: string }) {
                 </button>
               ) : (
                 <div className="cards">
-                  {filtered.slice(0, home ? 4 : undefined).map((p) => (
+                  {(home
+                    ? featured.filter(
+                        (p) => focus === "All" || p.category === focus,
+                      )
+                    : filtered
+                  ).map((p) => (
                     <motion.article whileHover={{ y: -3 }} key={p.slug}>
                       <a
                         href={destination(p)}
@@ -535,11 +588,21 @@ export default function Site({ route: r }: { route: string }) {
           </section>
         )}
         {(home || selected?.slug === "superstore") && <Analysis />}
-        {(about || home) && (
+        {about && (
           <section className="wrap blockpad about">
             <div>
               <div className="eyebrow">Jaipur, India</div>
-              <h2>About Me</h2>
+              <h2>
+                About me<span>.</span>
+              </h2>
+              {portrait && (
+                <img
+                  className="about-shot"
+                  alt="Satish Morya"
+                  src={portrait}
+                  onError={() => failed(true)}
+                />
+              )}
               <p>{info.about}</p>
               <p>{info.learning}</p>
               <a className="textlink" href="/experience/">
@@ -598,7 +661,7 @@ export default function Site({ route: r }: { route: string }) {
             </div>
           </section>
         )}
-        {(r === "experience" || home) && (
+        {r === "experience" && (
           <section className="wrap blockpad">
             <h2>Experience & Education</h2>
             {experience.map((a, i) => (
@@ -624,8 +687,42 @@ export default function Site({ route: r }: { route: string }) {
             )}
           </section>
         )}
+        {home && (
+          <section className="wrap blockpad background-links">
+            <h2>
+              Background<span>.</span>
+            </h2>
+            <div>
+              <a href="/about/">
+                <strong>About & skills</strong>
+                <span>Python, SQL, Power BI and machine learning</span>
+              </a>
+              <a href="/experience/">
+                <strong>Experience & education</strong>
+                <span>Apex University and Ambuja Foundation</span>
+              </a>
+            </div>
+          </section>
+        )}
+        {about && portrait && (
+          <section className="wrap blockpad studio">
+            <div>
+              <h2>
+                Creative coding<span>.</span>
+              </h2>
+              <p>
+                I drew these landscapes in the browser with JavaScript. Switch
+                between the three studies to see how the same lines form
+                different shapes.
+              </p>
+            </div>
+            <Terrain />
+          </section>
+        )}
         {(about || catalog) && <Git />}
-        {(home || r === "contact") && <Contact email={info.email} />}
+        {(home || r === "contact") && (
+          <Contact email={info.email} linkedin={linkedin} />
+        )}
         {r === "resume" && (
           <section className="wrap blockpad">
             <h2>Résumé</h2>

@@ -1,0 +1,640 @@
+"use client";
+import { useState, useEffect, useRef, FormEvent } from "react";
+import dynamic from "next/dynamic";
+import { motion } from "motion/react";
+import {
+  MapPin,
+  Github,
+  Sun,
+  Moon,
+  Menu,
+  X,
+  Mail,
+  Layers,
+  Search,
+  Download,
+  Printer,
+  BookOpen,
+  ChartColumn,
+  CodeXml,
+  BrainCircuit,
+  Database,
+} from "lucide-react";
+import {
+  projects,
+  history,
+  profile,
+  gh,
+  categories,
+  Project,
+} from "../data/content";
+import { db, safe, Entry } from "../data/db";
+import Terrain from "./Terrain";
+import Preview from "./Preview";
+const Analysis = dynamic(() => import("./Analysis"), {
+  ssr: false,
+  loading: () => <p className="wrap">Loading analysis…</p>,
+});
+const Admin = dynamic(() => import("./Admin"), { ssr: false });
+function Git() {
+  type Repo = {
+    name: string;
+    html_url: string;
+    language: string;
+    stargazers_count: number;
+    updated_at: string;
+  };
+  const [list, set] = useState<Repo[]>([]),
+    [loading, busy] = useState(true);
+  useEffect(() => {
+    (async () => {
+      try {
+        const cache = JSON.parse(
+          localStorage.getItem("repositories") || "null",
+        );
+        if (cache) {
+          set(cache.rows);
+          if (Date.now() - cache.time < 3600000) return;
+        }
+        const result = await fetch(
+          "https://api.github.com/users/SatisMorya/repos?sort=updated&per_page=4",
+          { signal: AbortSignal.timeout(6000) },
+        );
+        if (result.ok) {
+          const rows = await result.json();
+          set(rows);
+          localStorage.setItem(
+            "repositories",
+            JSON.stringify({ time: Date.now(), rows }),
+          );
+        }
+      } catch {
+      } finally {
+        busy(false);
+      }
+    })();
+  }, []);
+  return (
+    <section className="wrap blockpad">
+      <h2>Public repositories</h2>
+      {loading && !list.length
+        ? "Loading GitHub…"
+        : list.length
+          ? list.map((r) => (
+              <a className="repo" key={r.name} href={safe(r.html_url)}>
+                {r.name}
+                <small>
+                  {r.language} · ★ {r.stargazers_count} ·{" "}
+                  {r.updated_at.slice(0, 10)}
+                </small>
+              </a>
+            ))
+          : projects.slice(2, 4).map((p) => (
+              <a className="repo" key={p.slug} href={p.repo}>
+                {p.title}
+              </a>
+            ))}
+      <a className="btn" href={gh}>
+        GitHub profile
+      </a>
+    </section>
+  );
+}
+function Contact({ email }: { email: string }) {
+  const [status, set] = useState("");
+  async function send(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = e.currentTarget;
+    set("Sending…");
+    try {
+      const { error } = await db!.rpc("submit_message", {
+        payload: Object.fromEntries(new FormData(f)),
+      });
+      if (error) throw error;
+      set("Message received. Thank you!");
+      f.reset();
+    } catch {
+      set("Could not send. Check the fields or try again later.");
+    }
+  }
+  return (
+    <section className="wrap blockpad" id="contact">
+      <div className="eyebrow">Contact</div>
+      <h2>Let’s Work Together</h2>
+      <p>Interested in a dashboard, an ML project or a role on your team?</p>
+      <div className="row">
+        <a href={gh} className="btn">
+          <Github />
+          GitHub
+        </a>
+        {email && (
+          <a className="btn" href={"mailto:" + email}>
+            <Mail />
+            Email me
+          </a>
+        )}
+      </div>
+      {db && (
+        <form className="panel" onSubmit={send}>
+          {["Full name", "Email address", "Subject", "Message"].map(
+            (label, i) => (
+              <label key={i}>
+                {label}
+                {i === 3 ? (
+                  <textarea
+                    name="message"
+                    required
+                    minLength={10}
+                    maxLength={3000}
+                  />
+                ) : (
+                  <input
+                    required
+                    type={i === 1 ? "email" : "text"}
+                    name={["name", "email", "subject"][i]}
+                    maxLength={150}
+                  />
+                )}
+              </label>
+            ),
+          )}
+          <input name="website" hidden tabIndex={-1} autoComplete="off" />
+          <button className="btn primary" disabled={status === "Sending…"}>
+            Send Message
+          </button>
+          <p role="status">{status}</p>
+        </form>
+      )}
+    </section>
+  );
+}
+function destination(p: Project) {
+  return projects.some((a) => a.slug === p.slug)
+    ? "/projects/" + p.slug + "/"
+    : "/projects/view/?id=" + encodeURIComponent(p.slug);
+}
+function Links({ p }: { p: Project }) {
+  return (
+    <div className="row">
+      {safe(p.repo) && (
+        <a className="inline-flex gap-2" href={p.repo}>
+          <Github size={19} />
+          GitHub
+        </a>
+      )}
+      {safe(p.demo) && <a href={p.demo}>Live demo</a>}
+    </div>
+  );
+}
+function Certificate({ item }: { item: Entry["body"] }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <article className="panel">
+      <h3>{item.title}</h3>
+      <p>
+        {item.issuer} · {item.date}
+      </p>
+      <p>
+        {item.skills} {item.credential}
+      </p>
+      {safe(String(item.image)) && (
+        <>
+          <button className="btn" onClick={() => dialog.current?.showModal()}>
+            Preview
+          </button>
+          <dialog ref={dialog} aria-label={String(item.title)}>
+            <button className="btn" onClick={() => dialog.current?.close()}>
+              Close
+            </button>
+            <img src={String(item.image)} alt={String(item.title)} />
+          </dialog>
+        </>
+      )}
+      {safe(String(item.verify)) && (
+        <a href={String(item.verify)}> Verify credential</a>
+      )}
+    </article>
+  );
+}
+export default function Site({ route: r }: { route: string }) {
+  const [light, L] = useState(false),
+    [menu, M] = useState(false),
+    [cat, C] = useState("All Projects"),
+    [query, Q] = useState(""),
+    [skill, S] = useState(""),
+    [rows, R] = useState<Entry[]>([]),
+    [id, I] = useState(""),
+    [ready, D] = useState(!db);
+  useEffect(() => {
+    L(document.documentElement.dataset.theme === "light");
+    I(new URLSearchParams(location.search).get("id") || "");
+    Q(new URLSearchParams(location.search).get("q") || "");
+    if (db && !r.startsWith("admin"))
+      db.from("content")
+        .select("*")
+        .eq("published", true)
+        .order("ordinal")
+        .then(({ data }) => {
+          if (data) R(data);
+          D(true);
+        });
+    function esc(e: KeyboardEvent) {
+      if (e.key === "Escape") M(false);
+    }
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [r]);
+  const get = (kind: string) =>
+    rows.filter((a) => a.kind === kind).map((a) => a.body);
+  const info = { ...profile, ...get("settings")[0] },
+    all = get("projects") as Project[],
+    ps = db ? all : projects,
+    experience = db ? get("experience") : history;
+  useEffect(() => {
+    if (info.seo)
+      document
+        .querySelector('meta[name="description"]')
+        ?.setAttribute("content", info.seo);
+  }, [info.seo]);
+  const selected = ps.find(
+    (p) => p.slug === (r === "projects/view" ? id : r.split("/")[1]),
+  );
+  const filtered = ps.filter(
+    (p) =>
+      (cat === "All Projects" || cat === p.category) &&
+      [p.title, p.summary, p.tags, p.category]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.toLowerCase().trim()),
+  );
+  const home = !r,
+    about = r === "about",
+    catalog = r === "projects",
+    detail = r.startsWith("projects/");
+  const resume = safe(info.resume);
+  const skills = info.skills
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => ps.some((p) => p.tags.split(",").includes(s)));
+  return (
+    <>
+      <a href="#main" className="skip">
+        Skip to content
+      </a>
+      <header>
+        <div className="wrap bar">
+          <a className="logo" href="/" aria-label="Satish Morya home">
+            SM<span>.</span>
+          </a>
+          <nav className={menu ? "open" : ""}>
+            {["Home", "About", "Projects", "Experience", "Contact"].map(
+              (s, i) => {
+                const path = i ? s.toLowerCase() : "";
+                return (
+                  <a
+                    href={path ? "/" + path + "/" : "/"}
+                    key={s}
+                    aria-current={r.split("/")[0] === path ? "page" : undefined}
+                    onClick={() => M(false)}
+                  >
+                    {s}
+                  </a>
+                );
+              },
+            )}
+          </nav>
+          <div className="row actions">
+            <button
+              className="theme"
+              aria-label={
+                light ? "Switch to dark theme" : "Switch to light theme"
+              }
+              onClick={() => {
+                const t = light ? "dark" : "light";
+                document.documentElement.dataset.theme = t;
+                L(!light);
+                try {
+                  localStorage.theme = t;
+                } catch {}
+              }}
+            >
+              {light ? <Moon /> : <Sun />}
+            </button>
+            {resume ? (
+              <a href="/resume/" className="btn small">
+                <Download />
+                Resume
+              </a>
+            ) : (
+              <a className="btn small" href={gh}>
+                <Github />
+                GitHub
+              </a>
+            )}
+            <button
+              aria-label="Toggle navigation"
+              aria-expanded={menu}
+              className="menu"
+              onClick={() => M(!menu)}
+            >
+              {menu ? <X /> : <Menu />}
+            </button>
+          </div>
+        </div>
+      </header>
+      <main id="main">
+        {home && (
+          <section className="hero">
+            <div className="wrap stage">
+              <div className="intro">
+                <div className="eyebrow hello">Hello, I’m</div>
+                <h1>
+                  Satish Morya<span>.</span>
+                </h1>
+                <h3>{info.title}</h3>
+                <p>{info.bio}</p>
+                <div className="row buttons">
+                  <a className="btn primary" href="/projects/">
+                    <Layers />
+                    Explore My Work
+                  </a>
+                  {resume ? (
+                    <a className="btn" href="/resume/">
+                      <BookOpen />
+                      View Resume
+                    </a>
+                  ) : (
+                    <a className="btn" href="/contact/">
+                      <Mail />
+                      Get in Touch
+                    </a>
+                  )}
+                </div>
+                <div className="row place">
+                  <MapPin />
+                  Jaipur, Rajasthan, India
+                  {safe(info.linkedin) && <a href={info.linkedin}>LinkedIn</a>}
+                  {info.email && <a href={"mailto:" + info.email}>Email</a>}
+                </div>
+                {info.availability && <p>{info.availability}</p>}
+              </div>
+              {safe(info.photo) ? (
+                <img className="portrait" src={info.photo} alt="Satish Morya" />
+              ) : (
+                <Terrain />
+              )}
+            </div>
+          </section>
+        )}
+        {(catalog || home) && (
+          <section className="projects">
+            <div className="wrap blockpad">
+              <div className="heading">
+                <div>
+                  <div className="eyebrow">
+                    {home ? "Selected work" : "Portfolio"}
+                  </div>
+                  <h2>{home ? "Featured Projects" : "All Projects"}</h2>
+                </div>
+                {home && (
+                  <a className="textlink" href="/projects/">
+                    View all projects
+                  </a>
+                )}
+              </div>
+              {catalog && (
+                <>
+                  <label className="search">
+                    <Search />
+                    <input
+                      type="search"
+                      aria-label="Search projects"
+                      placeholder="Search by project or technology"
+                      value={query}
+                      onChange={(e) => Q(e.target.value)}
+                    />
+                  </label>
+                  <div className="row filters">
+                    {["All Projects", ...categories].map((k) => (
+                      <button
+                        className="chip"
+                        key={k}
+                        onClick={() => C(k)}
+                        aria-pressed={cat === k}
+                      >
+                        {k}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {!ready ? (
+                "Loading projects…"
+              ) : !filtered.length ? (
+                <button
+                  className="btn"
+                  onClick={() => {
+                    Q("");
+                    C("All Projects");
+                  }}
+                >
+                  No matches · Reset filters
+                </button>
+              ) : (
+                <div className="cards">
+                  {filtered.slice(0, home ? 4 : undefined).map((p) => (
+                    <motion.article whileHover={{ y: -3 }} key={p.slug}>
+                      <a
+                        href={destination(p)}
+                        aria-label={"Explore " + p.title}
+                      >
+                        <Preview p={p} />
+                      </a>
+                      <div className="cardbody">
+                        <small>
+                          {p.category} · {p.status}
+                        </small>
+                        <h3>
+                          <a href={destination(p)}>{p.title}</a>
+                        </h3>
+                        <p>{p.summary}</p>
+                        <div className="tags">
+                          {p.tags.split(",").map((t) => (
+                            <span key={t}>{t}</span>
+                          ))}
+                        </div>
+                        <div className="row">
+                          <a className="textlink" href={destination(p)}>
+                            View case study
+                          </a>
+                          <Links p={p} />
+                        </div>
+                      </div>
+                    </motion.article>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+        {detail && (
+          <section className="wrap blockpad narrow">
+            <a href="/projects/">All projects</a>
+            {selected ? (
+              <>
+                <h1>{selected.title}</h1>
+                <small>
+                  {selected.category} · {selected.status}
+                </small>
+                <p>{selected.summary}</p>
+                <Preview p={selected} />
+                {[
+                  ["The question", selected.problem],
+                  ["Approach", selected.method],
+                  ["Project notes", selected.result],
+                  ["Tools", selected.tags.split(",").join(" · ")],
+                ].map(
+                  ([a, b]) =>
+                    b && (
+                      <div key={a}>
+                        <h3>{a}</h3>
+                        <p>{b}</p>
+                      </div>
+                    ),
+                )}
+                <Links p={selected} />
+              </>
+            ) : (
+              <p>{ready ? "Project unavailable" : "Loading…"}</p>
+            )}
+          </section>
+        )}
+        {(home || selected?.slug === "superstore") && <Analysis />}
+        {(about || home) && (
+          <section className="wrap blockpad about">
+            <div>
+              <div className="eyebrow">Jaipur, India</div>
+              <h2>About Me</h2>
+              <p>{info.about}</p>
+              <p>{info.learning}</p>
+              <a className="textlink" href="/experience/">
+                Experience & education
+              </a>
+            </div>
+            <div className="panel">
+              <h3>Technical Skills</h3>
+              {[
+                ["Programming", "Python SQL JavaScript TypeScript"],
+                ["Analytics", "Excel Power BI Pandas Matplotlib Recharts"],
+                ["Machine learning", "Scikit-learn PyTorch"],
+                ["Web & tools", "React Flask HTML Vite"],
+                ["Databases", "SQLite MySQL"],
+              ].map(([k, v], i) => {
+                const Icon = [
+                  CodeXml,
+                  ChartColumn,
+                  BrainCircuit,
+                  Layers,
+                  Database,
+                ][i];
+                return (
+                  <div className="skill" key={k}>
+                    <strong>
+                      <Icon size={18} />
+                      {k}
+                    </strong>
+                    <div className="row">
+                      {skills
+                        .filter((s) => v.includes(s))
+                        .map((s) => (
+                          <button
+                            className="chip"
+                            aria-pressed={skill === s}
+                            onClick={() => S(s === skill ? "" : s)}
+                            key={s}
+                          >
+                            {s}
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                );
+              })}
+              <div aria-live="polite">
+                {skill &&
+                  ps
+                    .filter((p) => p.tags.split(",").includes(skill))
+                    .map((p) => (
+                      <a className="repo" href={destination(p)} key={p.slug}>
+                        {p.title}
+                      </a>
+                    ))}
+              </div>
+            </div>
+          </section>
+        )}
+        {(r === "experience" || home) && (
+          <section className="wrap blockpad">
+            <h2>Experience & Education</h2>
+            {experience.map((a, i) => (
+              <article className="event" key={i}>
+                <small>{a.period}</small>
+                <h3>{a.title}</h3>
+                <strong>{a.organization}</strong>
+                <p>{a.description}</p>
+                {safe(String(a.certificate)) && (
+                  <a href={String(a.certificate)}>Certificate</a>
+                )}
+              </article>
+            ))}
+            {get("certificates").length > 0 && (
+              <>
+                <h2>Certificates</h2>
+                <div className="cards">
+                  {get("certificates").map((a, i) => (
+                    <Certificate item={a} key={i} />
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+        )}
+        {(about || catalog) && <Git />}
+        {(home || r === "contact") && <Contact email={info.email} />}
+        {r === "resume" && (
+          <section className="wrap blockpad">
+            <h2>Résumé</h2>
+            {resume ? (
+              <>
+                <div className="row">
+                  <a href={resume} target="_blank" rel="noopener">
+                    Open in new tab
+                  </a>
+                  <a href={resume + "?download=Satish-Morya.pdf"} download>
+                    Download PDF
+                  </a>
+                  <button
+                    onClick={() => window.open(resume, "_blank", "noopener")}
+                  >
+                    <Printer />
+                    Open for printing
+                  </button>
+                </div>
+                <iframe title="Résumé" src={resume} />
+              </>
+            ) : (
+              <a href="/experience/">View experience and education</a>
+            )}
+          </section>
+        )}
+        {r.startsWith("admin/") && <Admin page={r.slice(6)} />}
+      </main>
+      <footer>
+        <div className="wrap heading">
+          <a href="/">© 2026 Satish Morya</a>
+          <a href={gh}>GitHub</a>
+        </div>
+      </footer>
+    </>
+  );
+}

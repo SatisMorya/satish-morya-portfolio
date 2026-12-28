@@ -36,7 +36,7 @@ export default function Analysis() {
   return (
     <section className="wrap blockpad">
       <div className="eyebrow">Global Superstore · 2011–2014</div>
-      <h2>Explore My Analysis</h2>
+      <h2>Sales vs. profit</h2>
       <div className="panel chart">
         <div>
           <div className="row">
@@ -91,8 +91,8 @@ export default function Analysis() {
                 maxBarSize={94}
                 animationDuration={300}
               >
-                <Cell fill="#3984fc" />
-                <Cell fill="#1dbcd7" />
+                <Cell fill="#fa572c" />
+                <Cell fill="var(--fg)" />
               </Bar>
             </BarChart>
           </ResponsiveContainer>

@@ -1,162 +1,225 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Mountain, AudioLines, Orbit } from "lucide-react";
+const modes = ["Terrain", "Signal", "Orbit"];
+// A plotter-style landscape. Each scanline occludes the more distant ridges.
+function plot(canvas: HTMLCanvasElement, mode: number) {
+  const g = canvas.getContext("2d")!;
+  const dark = document.documentElement.dataset.theme === "dark";
+  const ink = dark ? "#f7f5eb" : "#171715",
+    paper = dark ? "#151514" : "#f8f7f2",
+    red = "#ff5024";
+  const scale = 2;
+  canvas.width = 760 * scale;
+  canvas.height = 580 * scale;
+  g.scale(scale, scale);
+  let seed = 621;
+  const rand = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const { sin, cos, exp, abs, PI } = Math;
+  function line(x: number, y: number, a: number, b: number, w = 0.8, c = ink) {
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(a, b);
+    g.lineWidth = w;
+    g.strokeStyle = c;
+    g.stroke();
+  }
+  function disc(x: number, y: number, r: number, c: string) {
+    g.beginPath();
+    g.arc(x, y, r, 0, 2 * PI);
+    g.fillStyle = c;
+    g.fill();
+  }
+  for (let i = 0; i < 57; i++)
+    for (let j = 0; j < 40; j++) {
+      g.globalAlpha = 0.23;
+      disc(44 + 12 * i, 46 + 12 * j, 0.7, ink);
+    }
+  g.globalAlpha = 1;
+  for (const x of [44, 716])
+    for (const y of [46, 514]) {
+      line(x - 6, y, x + 6, y, 1);
+      line(x, y - 6, x, y + 6, 1);
+    }
+  const sunX = 452,
+    sunY = 218,
+    r = 166;
+  disc(sunX, sunY, r, red);
+  for (let i = 0; i < 32000; i++) {
+    const a = rand() * 2 * PI,
+      h = Math.sqrt(rand()) * r;
+    g.globalAlpha = rand() * 0.38;
+    g.fillStyle = rand() > 0.45 ? "#fff6dd" : "#8f2909";
+    g.fillRect(
+      sunX + cos(a) * h,
+      sunY + sin(a) * h,
+      rand() * 1.6,
+      rand() * 1.6,
+    );
+  }
+  g.globalAlpha = 1;
+  const wave = (x: number, z: number) =>
+    sin(x / 24 + z) * 7 +
+    sin(x / 13 - z * 2) * 3 +
+    sin(x / 6.5 + z * 4) * 1.6 +
+    sin(x / 3 - z) * 0.8;
+  if (mode === 0) {
+    for (let i = 0; i < 148; i++) {
+      const v = i / 147;
+      const path = new Path2D();
+      const peak = (x: number, center: number, w: number) =>
+        exp(-(((x - center) / w) ** 2));
+      const noise = (x: number) =>
+        wave(x + v * 64, v * 4) + sin(x / 51 + v * 6) * 12;
+      const row: number[] = [];
+      for (let x = 0; x <= 760; x++) {
+        const h =
+          peak(x, 399 + 92 * sin(v * 5 - 1.4), 76 + 28 * v) *
+            195 *
+            peak(v, 0.33, 0.21) +
+          peak(x, 194 + 84 * v, 74) * 114 * peak(v, 0.25, 0.23) +
+          peak(x, 585 - 28 * v, 83) * 129 * peak(v, 0.47, 0.27) +
+          peak(x, 350 - 180 * v, 146) * 85 * peak(v, 0.71, 0.24) +
+          peak(x, 404 + 135 * v, 132) * 75 * peak(v, 0.84, 0.16);
+        const y =
+          348 +
+          170 * v -
+          h +
+          noise(x) * (0.45 + Math.min(1, h / 100)) +
+          24 * sin(x / 79 + v * 9) +
+          rand() * 1.3;
+        row.push(y);
+        path.lineTo(x, y);
+      }
+      path.lineTo(760, 580);
+      path.lineTo(0, 580);
+      path.closePath();
+      g.fillStyle = paper;
+      g.fill(path);
+      g.lineWidth = i % 6 === 0 ? 1.85 : 1.17;
+      g.strokeStyle = ink;
+      g.stroke(path);
+      for (let x = 0; x < 760; x += 2) {
+        const shade = Math.max(
+          0,
+          Math.min(1, 0.4 + (row[x + 1] - row[x]) * 0.29),
+        );
+        if (rand() < shade) {
+          g.fillStyle = ink;
+          g.fillRect(x, row[x] - rand() * 1.55, 1.4, rand() * 4.3);
+        }
+      }
+    }
+    // Feather the print at its boundaries with a stippled lower edge.
+    g.globalCompositeOperation = "destination-out";
+    for (let x = 0; x < 760; x++) {
+      const edge =
+        513 +
+        10 * sin(x / 53) +
+        rand() * 10 -
+        87 * (Math.abs(x - 380) / 380) ** 5;
+      g.fillStyle = ink;
+      g.fillRect(x, edge, 1, 580 - edge);
+      for (let j = 0; j < 75; j++) {
+        g.globalAlpha = rand() * 0.95;
+        g.fillRect(x, edge - 65 * rand() ** 3, 1, rand() * 5);
+      }
+      g.globalAlpha = 1;
+    }
+    g.globalCompositeOperation = "source-over";
+    const fade = g.createLinearGradient(0, 0, 760, 0);
+    for (const [p, c] of [
+      [0, 0],
+      [0.115, 1],
+      [0.86, 1],
+      [1, 0],
+    ])
+      fade.addColorStop(p, "rgba(0,0,0," + c + ")");
+    g.globalCompositeOperation = "destination-in";
+    g.fillStyle = fade;
+    g.fillRect(0, 0, 760, 580);
+    g.globalCompositeOperation = "source-over";
+    for (let j = 0; j < 11; j++) {
+      const x = 112 + rand() * 176,
+        y = 121 + rand() * 71 + (258 - x) * 0.23,
+        s = 0.35 + rand() * 0.74;
+      g.save();
+      g.translate(x, y);
+      g.rotate((rand() - 0.5) * 0.85);
+      g.scale(s, s);
+      g.fillStyle = ink;
+      g.fill(
+        new Path2D("M-12 -5 Q-3 -4 0 0 Q4 -5 12 -5 Q4 -3 0 3 Q-3 -2 -12 -5"),
+      );
+      g.restore();
+    }
+  } else {
+    for (let j = 0; j < 100; j++) {
+      const path = new Path2D();
+      for (let i = 0; i <= 720; i++) {
+        const t = i / 720,
+          v = j / 100,
+          a = t * PI * 2;
+        const d = 172 + 52 * sin(a * 3 + v * 4) + v * 30;
+        const x =
+          mode === 1 ? 60 + t * 640 : 373 + d * cos(a) + 50 * sin(v * 5);
+        const y =
+          mode === 1
+            ? 280 +
+              130 * v +
+              sin(16 * t + v * 5) * 113 * sin(t * PI) ** 2 +
+              42 * sin(37 * t + v * 2)
+            : 289 + d * sin(a) * 0.8 + 46 * cos(v * 5);
+        path.lineTo(x, y);
+      }
+      g.strokeStyle = ink;
+      g.lineWidth = 1.1;
+      g.stroke(path);
+    }
+  }
+  for (const x of [44, 716]) {
+    line(x - 6, 514, x + 6, 514, 1);
+    line(x, 508, x, 520, 1);
+  }
+}
 export default function Terrain() {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const [mode, set] = useState(0),
+    ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const c = ref.current!,
-      g = c.getContext("2d")!;
-    let x = 0,
-      y = 0,
-      frame = 0;
-    function draw() {
-      const light = document.documentElement.dataset.theme === "light";
-      const d = (Math.min(2, devicePixelRatio) * c.clientWidth) / 740;
-      c.width = 740 * d;
-      c.height = 540 * d;
-      g.scale(d, d);
-      const blue = light ? "#125be6" : "#287eff",
-        cyan = light ? "#04729e" : "#5deaff";
-      function line(
-        a: number,
-        b: number,
-        h: number,
-        k: number,
-        color: string,
-        opacity: number,
-      ) {
-        g.strokeStyle = color;
-        g.globalAlpha = opacity;
-        g.beginPath();
-        g.moveTo(a, b);
-        g.lineTo(h, k);
-        g.stroke();
-      }
-      for (let a = 50; a < 740; a += 64)
-        for (let b = 45; b < 520; b += 64) {
-          line(a, b, a + 64, b, blue, 0.095);
-          line(a, b, a, b + 64, blue, 0.095);
-          if ((a - 50) % 192 === 0 && (b - 45) % 128 === 0) {
-            line(a - 4, b, a + 4, b, blue, 0.52);
-            line(a, b - 4, a, b + 4, blue, 0.52);
-          }
-        }
-      let seed = 732;
-      function rnd() {
-        seed = (seed * 16807) % 2147483647;
-        return seed / 2147483647;
-      }
-      for (let i = 0; i < 520; i++) {
-        g.fillStyle = i % 4 ? blue : cyan;
-        g.globalAlpha = rnd() * 0.75;
-        const r = rnd() * 2;
-        g.fillRect(rnd() * 740, 30 + rnd() * 465, r, r);
-      }
-      function point(u: number, v: number) {
-        const a = u + v * 42 + x * v * 25;
-        const hill = (p: number, w: number, z: number, t: number) =>
-          Math.exp(-(((a - p) / w) ** 2 + ((v - z) / t) ** 2));
-        const height =
-          188 * hill(432, 93, 0.36, 0.29) +
-          112 * hill(233, 104, 0.54, 0.26) +
-          137 * hill(594, 95, 0.69, 0.26) +
-          60 * hill(120, 85, 0.19, 0.24) +
-          42 * hill(353, 90, 0.9, 0.16);
-        return [
-          a,
-          244 +
-            195 * v -
-            height +
-            Math.sin(a / 52 + v * 6) * 18 +
-            Math.sin(a / 33 - v * 7) * 9 +
-            y * (v - 0.5) * 42,
-          height,
-        ];
-      }
-      g.globalCompositeOperation = light ? "source-over" : "lighter";
-      for (let j = 0; j <= 94; j++) {
-        const v = j / 94;
-        g.beginPath();
-        for (let i = -10; i < 750; i += 4) {
-          let [a, b] = point(i, v);
-          g.lineTo(a, b);
-        }
-        g.lineWidth = 0.65;
-        g.strokeStyle = j % 4 ? blue : cyan;
-        g.globalAlpha = j % 4 ? 0.16 : 0.36;
-        g.stroke();
-        for (let i = -10; i < 750; i += 4) {
-          const [a, b, h] = point(i, v);
-          g.globalAlpha =
-            (0.32 + 0.54 * rnd()) * (0.45 + 0.55 * Math.sin(v * Math.PI));
-          g.fillStyle =
-            h > 142 || j % 9 === 0 || (h > 92 && j % 3 === 0) ? cyan : blue;
-          const r = 0.95 + rnd() * 0.8 + h / 230;
-          g.fillRect(a, b, r, r);
-        }
-      }
-      g.globalCompositeOperation = "source-over";
-      for (const [u, v, n, offset] of [
-        [208, 0.54, 64.2, 69],
-        [417, 0.36, 98.6, 37],
-        [565, 0.69, 81.4, 86],
-      ]) {
-        const [a, b] = point(u, v);
-        g.lineWidth = 1;
-        g.setLineDash([3, 4]);
-        line(a, b + 108, a, b - offset, cyan, 0.8);
-        g.setLineDash([]);
-        for (let r of [24, 12, 6, 3]) {
-          g.globalAlpha = r > 6 ? 0.13 : 0.98;
-          g.fillStyle = r === 3 ? "white" : cyan;
-          g.beginPath();
-          g.arc(a, b, r, 0, Math.PI * 2);
-          g.fill();
-        }
-        g.fillStyle = light ? "#1458ab" : "#93eaff";
-        g.font = '15px "JetBrains Mono",monospace';
-        g.fillText(String(n), a - 18, b - offset - 10);
-      }
-    }
-    function move(e: PointerEvent) {
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      x = (e.offsetX / c.clientWidth) * 2 - 1;
-      y = (e.offsetY / c.clientHeight) * 2 - 1;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(draw);
-    }
-    const ro = new ResizeObserver(draw),
-      mo = new MutationObserver(draw);
-    ro.observe(c);
-    mo.observe(document.documentElement, { attributes: true });
-    c.addEventListener("pointermove", move);
+    const draw = () => plot(ref.current!, mode);
     draw();
-    return () => {
-      ro.disconnect();
-      mo.disconnect();
-      cancelAnimationFrame(frame);
-      c.removeEventListener("pointermove", move);
-    };
-  }, []);
+    const ob = new MutationObserver(draw);
+    ob.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => ob.disconnect();
+  }, [mode]);
   return (
-    <div className="terrain">
+    <figure className="print">
       <canvas
+        width="760"
+        height="580"
         ref={ref}
-        width="740"
-        height="540"
-        aria-label="Illustrative three-dimensional data surface with three sample peaks"
+        aria-label={"Generative ink drawing: " + modes[mode]}
       />
-      <noscript>
-        <svg viewBox="0 0 740 540">
-          {Array.from({ length: 45 }, (_, i) => (
-            <path
+      <figcaption>
+        <span>Generative study</span>
+        <div role="group" aria-label="Choose artwork">
+          {[Mountain, AudioLines, Orbit].map((Icon, i) => (
+            <button
+              type="button"
               key={i}
-              transform={"translate(0 " + i * 4 + ")"}
-              d="M0 200 Q150 40 260 160 T430 60 T740 190"
-              stroke="#3b82f6"
-              fill="none"
-            />
+              title={modes[i]}
+              aria-label={modes[i]}
+              aria-pressed={mode === i}
+              onClick={() => set(i)}
+            >
+              <Icon size={18} strokeWidth={1.65} />
+            </button>
           ))}
-        </svg>
-      </noscript>
-    </div>
+        </div>
+      </figcaption>
+    </figure>
   );
 }

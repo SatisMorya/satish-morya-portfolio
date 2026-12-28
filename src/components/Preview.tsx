@@ -1,14 +1,14 @@
 import { Project } from "../data/content";
 import { safe } from "../data/db";
 import {
-  ChartNoAxesCombined,
-  Leaf,
-  House,
   ScanEye,
   Gamepad2,
   Car,
   MapPin,
   ChartPie,
+  Layers,
+  Leaf,
+  House,
 } from "lucide-react";
 export default function Preview({ p }: { p: Project }) {
   const i = [
@@ -22,16 +22,8 @@ export default function Preview({ p }: { p: Project }) {
     "mediroute",
   ].indexOf(p.slug);
   const Icon =
-    [
-      ChartNoAxesCombined,
-      Leaf,
-      ChartPie,
-      House,
-      ScanEye,
-      Gamepad2,
-      Car,
-      MapPin,
-    ][i] || ChartNoAxesCombined;
+    [Layers, Leaf, ChartPie, House, ScanEye, Gamepad2, Car, MapPin][i] ||
+    Layers;
   if (safe(p.image))
     return (
       <img
@@ -42,77 +34,85 @@ export default function Preview({ p }: { p: Project }) {
       />
     );
   return (
-    <div className={"art art" + i} aria-hidden>
-      <div className="mock">
-        <div className="mockhead">
-          <Icon size={21} />
-          {i === 2 ? "Global Superstore" : p.title}
-          <span>●　●　●</span>
-        </div>
-        <div className="mockbody">
-          <aside>
-            {["Overview", "Reports", "Activity", "Settings"].map((k) => (
-              <div key={k}>{k}</div>
-            ))}
-          </aside>
-          <div>
-            <b>
-              {
-                [
-                  "Analytics overview",
-                  "Crop production",
-                  "Sales & profit",
-                  "Price estimate",
-                  "Image analysis",
-                  "Arcade",
-                  "Street drive",
-                  "Nearby facilities",
-                ][i]
-              }
-            </b>
-            {i >= 3 ? (
-              <Icon className="bigicon" />
-            ) : (
-              <svg viewBox="0 0 340 120">
-                <defs>
-                  <linearGradient id={"g" + i} x2="0" y2="1">
-                    <stop stopColor="currentColor" stopOpacity=".5" />
-                    <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                {[20, 50, 80, 110].map((y) => (
-                  <path
-                    key={y}
-                    d={"M0 " + y + "H340"}
-                    opacity=".14"
-                    stroke="currentColor"
-                  />
-                ))}
-                {i === 1 ? (
-                  Array.from({ length: 17 }, (_, k) => (
-                    <rect
-                      key={k}
-                      x={k * 20}
-                      y={65 + Math.cos(k) * 21 - k * 2}
-                      height={55 - Math.cos(k) * 21 + k * 2}
-                      width={12}
-                      fill="currentColor"
-                      rx="3"
-                    />
-                  ))
-                ) : (
-                  <path
-                    d="M0 98 Q20 94 36 70 T80 76 T124 55 T173 47 T216 53 T260 40 T300 30 L340 6 V120 H0Z"
-                    fill={"url(#g" + i + ")"}
-                    stroke="currentColor"
-                    strokeWidth={3}
-                  />
-                )}
-              </svg>
-            )}
-          </div>
-        </div>
+    <div className={"cover cover" + i} aria-hidden>
+      <div>
+        <Icon strokeWidth={1.8} />
+        {i === 2 ? "Superstore" : i === 3 ? "House Price" : p.title}
       </div>
+      <svg viewBox="0 0 640 340" preserveAspectRatio="xMidYMid slice">
+        {i === 0 ? (
+          <g transform="translate(448 177) rotate(-16)">
+            {Array.from({ length: 24 }, (_, k) => (
+              <ellipse
+                key={k}
+                cx={k * 4 - 53}
+                cy={k * 6 - 67}
+                rx={165 - k}
+                ry={60}
+                transform={"rotate(" + k * 3.5 + ")"}
+                stroke="currentColor"
+                strokeWidth="2.5"
+                fill="none"
+              />
+            ))}
+          </g>
+        ) : i === 1 ? (
+          <g transform="translate(452 193) rotate(-25)">
+            {Array.from({ length: 50 }, (_, k) => (
+              <path
+                key={k}
+                d="M-286 114 Q-183 -70 -113 -40 C-18 -11 33 -173 106 -159 Q203 -144 280 -282"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={k % 6 === 0 ? 3 : 1.4}
+                transform={
+                  "translate(" + Math.sin(k / 6) * 25 + " " + (k * 7 - 40) + ")"
+                }
+              />
+            ))}
+          </g>
+        ) : i === 2 ? (
+          <g transform="translate(245 80) skewY(-14)">
+            {Array.from({ length: 13 }, (_, k) => (
+              <rect
+                x={k * 31}
+                y={160 - 9 * k + Math.sin(k * 1.5) * 38}
+                width={22}
+                height="430"
+                fill="currentColor"
+                opacity={0.5 + k * 0.04}
+                key={k}
+              />
+            ))}
+          </g>
+        ) : i === 3 ? (
+          <g transform="translate(385 80)">
+            {Array.from({ length: 24 }, (_, k) => (
+              <path
+                key={k}
+                d="M-135 235 V100 L0 0 L135 100 V235Z"
+                stroke="currentColor"
+                fill="none"
+                strokeWidth="1.8"
+                transform={"translate(" + k * 7 + " " + k * 3 + ")"}
+              />
+            ))}
+          </g>
+        ) : (
+          <g transform="translate(445 194) rotate(-19)">
+            {Array.from({ length: 13 }, (_, k) => (
+              <circle
+                key={k}
+                r={k * 15 + 85}
+                fill="none"
+                stroke="currentColor"
+                opacity=".45"
+              />
+            ))}
+            <Icon x="-65" y="-65" width="130" height="130" strokeWidth={1.3} />
+          </g>
+        )}
+      </svg>
     </div>
   );
 }

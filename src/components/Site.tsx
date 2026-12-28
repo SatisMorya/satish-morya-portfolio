@@ -3,7 +3,8 @@ import { useState, useEffect, useRef, FormEvent } from "react";
 import dynamic from "next/dynamic";
 import { motion } from "motion/react";
 import {
-  MapPin,
+  Globe2,
+  LayoutGrid,
   Github,
   Sun,
   Moon,
@@ -36,6 +37,21 @@ const Analysis = dynamic(() => import("./Analysis"), {
   loading: () => <p className="wrap">Loading analysis…</p>,
 });
 const Admin = dynamic(() => import("./Admin"), { ssr: false });
+function Clock() {
+  const [time, set] = useState("IST");
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Kolkata",
+    });
+    const tick = () => set(fmt.format(new Date()) + " IST");
+    tick();
+    const t = setInterval(tick, 10000);
+    return () => clearInterval(t);
+  }, []);
+  return <time>{time}</time>;
+}
 function Git() {
   type Repo = {
     name: string;
@@ -217,7 +233,7 @@ function Certificate({ item }: { item: Entry["body"] }) {
   );
 }
 export default function Site({ route: r }: { route: string }) {
-  const [light, L] = useState(false),
+  const [light, L] = useState(true),
     [menu, M] = useState(false),
     [cat, C] = useState("All Projects"),
     [query, Q] = useState(""),
@@ -287,21 +303,25 @@ export default function Site({ route: r }: { route: string }) {
             SM<span>.</span>
           </a>
           <nav className={menu ? "open" : ""}>
-            {["Home", "About", "Projects", "Experience", "Contact"].map(
-              (s, i) => {
-                const path = i ? s.toLowerCase() : "";
-                return (
-                  <a
-                    href={path ? "/" + path + "/" : "/"}
-                    key={s}
-                    aria-current={r.split("/")[0] === path ? "page" : undefined}
-                    onClick={() => M(false)}
-                  >
-                    {s}
-                  </a>
-                );
-              },
-            )}
+            {[
+              "Home",
+              "About",
+              "Projects",
+              "Experience",
+              ...(resume ? ["Contact"] : []),
+            ].map((s, i) => {
+              const path = i ? s.toLowerCase() : "";
+              return (
+                <a
+                  href={path ? "/" + path + "/" : "/"}
+                  key={s}
+                  aria-current={r.split("/")[0] === path ? "page" : undefined}
+                  onClick={() => M(false)}
+                >
+                  {s}
+                </a>
+              );
+            })}
           </nav>
           <div className="row actions">
             <button
@@ -314,7 +334,7 @@ export default function Site({ route: r }: { route: string }) {
                 document.documentElement.dataset.theme = t;
                 L(!light);
                 try {
-                  localStorage.theme = t;
+                  localStorage.portfolioTheme = t;
                 } catch {}
               }}
             >
@@ -326,9 +346,8 @@ export default function Site({ route: r }: { route: string }) {
                 Resume
               </a>
             ) : (
-              <a className="btn small" href={gh}>
-                <Github />
-                GitHub
+              <a className="btn small" href="/contact/">
+                Let’s talk
               </a>
             )}
             <button
@@ -347,16 +366,24 @@ export default function Site({ route: r }: { route: string }) {
           <section className="hero">
             <div className="wrap stage">
               <div className="intro">
-                <div className="eyebrow hello">Hello, I’m</div>
+                <div className="eyebrow hello">
+                  <Globe2 size={16} /> Jaipur, India <span>/</span> <Clock />
+                </div>
                 <h1>
-                  Satish Morya<span>.</span>
+                  Satish
+                  <br />
+                  Morya<span>.</span>
                 </h1>
                 <h3>{info.title}</h3>
-                <p>{info.bio}</p>
+                <p>
+                  {info.bio === profile.bio
+                    ? "I build dashboards and machine learning tools that turn messy data into clear decisions."
+                    : info.bio}
+                </p>
                 <div className="row buttons">
-                  <a className="btn primary" href="/projects/">
-                    <Layers />
-                    Explore My Work
+                  <a className="btn primary" href="#work">
+                    <LayoutGrid />
+                    View projects
                   </a>
                   {resume ? (
                     <a className="btn" href="/resume/">
@@ -364,15 +391,13 @@ export default function Site({ route: r }: { route: string }) {
                       View Resume
                     </a>
                   ) : (
-                    <a className="btn" href="/contact/">
-                      <Mail />
-                      Get in Touch
+                    <a className="btn github" href={gh}>
+                      <Github />
+                      GitHub
                     </a>
                   )}
                 </div>
                 <div className="row place">
-                  <MapPin />
-                  Jaipur, Rajasthan, India
                   {safe(info.linkedin) && <a href={info.linkedin}>LinkedIn</a>}
                   {info.email && <a href={"mailto:" + info.email}>Email</a>}
                 </div>
@@ -387,14 +412,14 @@ export default function Site({ route: r }: { route: string }) {
           </section>
         )}
         {(catalog || home) && (
-          <section className="projects">
+          <section className="projects" id="work">
             <div className="wrap blockpad">
               <div className="heading">
                 <div>
-                  <div className="eyebrow">
-                    {home ? "Selected work" : "Portfolio"}
-                  </div>
-                  <h2>{home ? "Featured Projects" : "All Projects"}</h2>
+                  <h2>
+                    {home ? "Selected work" : "All projects"}
+                    <span>.</span>
+                  </h2>
                 </div>
                 {home && (
                   <a className="textlink" href="/projects/">

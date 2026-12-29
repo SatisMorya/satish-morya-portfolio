@@ -399,9 +399,20 @@ export default function Site({ route: r }: { route: string }) {
                 </h1>
                 <h3>{info.title}</h3>
                 <p>
-                  {info.bio === profile.bio
-                    ? "I turn raw data into interactive dashboards and build machine learning apps. I’m in my final year of computer science at Apex University."
-                    : info.bio}
+                  {info.bio === profile.bio &&
+                  ps.some((p) => p.slug === "superstore") ? (
+                    <>
+                      I’m a final-year computer science student at Apex
+                      University, specializing in AI and machine learning. In my{" "}
+                      <a href="/projects/superstore/" className="intro-study">
+                        Global Superstore analysis
+                      </a>
+                      , I used Python and SQL to identify 184 products that sold
+                      well but lost money.
+                    </>
+                  ) : (
+                    info.bio
+                  )}
                 </p>
                 <div className="row buttons">
                   <a className="btn primary" href="#work">

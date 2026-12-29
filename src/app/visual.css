@@ -728,3 +728,18 @@ footer .heading {
     opacity: 1;
   }
 }
+
+.intro p {
+  text-wrap: pretty;
+}
+.intro-study {
+  color: var(--blue);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--blue) 55%, transparent);
+  text-underline-offset: 0.2em;
+}
+.intro-study:hover,
+.intro-study:focus-visible {
+  color: var(--cyan);
+  text-decoration-color: currentColor;
+}

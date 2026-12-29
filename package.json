@@ -1,1 +1,33 @@
-{"private":true,"scripts":{"build":"next build --webpack && rm -rf dist && mv out dist","test":"tsc --noEmit"},"dependencies":{"next":"^16.5.3","react":"^19.2.0","react-dom":"^19.2.0","@supabase/supabase-js":"^2.90.0","lucide-react":"^0.562.0","motion":"^12.23.0","recharts":"^3.6.0","@fontsource-variable/manrope":"^5","@fontsource-variable/inter":"^5","@fontsource/jetbrains-mono":"^5","tailwindcss":"^4","@tailwindcss/postcss":"^4","typescript":"^5","@types/react":"^19","@types/node":"^24","@types/react-dom":"^19"}}
+{
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "test": "tsc --noEmit",
+    "build": "next build --webpack && node scripts/export.mjs",
+    "test:db": "node tests/database.mjs",
+    "test:routes": "node tests/routes.mjs && node tests/pages.mjs",
+    "check": "npm test && npm run test:db && npm run build && npm run test:routes"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5",
+    "@fontsource-variable/manrope": "^5",
+    "@fontsource/jetbrains-mono": "^5",
+    "@supabase/supabase-js": "^2.90.0",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "lucide-react": "^0.562.0",
+    "motion": "^12.23.0",
+    "next": "^16.5.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "recharts": "^3.6.0",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4"
+  },
+  "name": "satish-morya-portfolio"
+}

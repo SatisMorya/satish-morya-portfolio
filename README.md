@@ -1,20 +1,41 @@
-# Satish Morya portfolio
+[![Satish Morya — Data Analyst and AI/ML Developer in Jaipur, India](docs/portfolio.svg)](https://satish-morya-portfolio-production.up.railway.app/)
 
-## Run and publish
+**[Open live portfolio](https://satish-morya-portfolio-production.up.railway.app/)** · [Browse all projects](https://satish-morya-portfolio-production.up.railway.app/projects/) · [Experience](https://satish-morya-portfolio-production.up.railway.app/experience/) · [LinkedIn](https://www.linkedin.com/in/satish-m-8ba531293/)
 
-Use Node 24 and npm. Install with `npm ci`, run `npx next dev` locally, then `npm run test`, `npm run build` and `node tests/routes.mjs`. Serve dist/ at the domain root with directory indexes enabled. For Cloudflare Pages, set NEXT_PUBLIC_SITE_URL to the deployment origin without a trailing slash before building. Use npm run build and dist as the output directory. Local builds use http://localhost:3000.
+I’m Satish, a final-year computer science student at Apex University specializing in AI and machine learning. I use Python and SQL to investigate data, then build dashboards and web apps so others can explore the results.
 
-## Data and publishing
+## Selected work
 
-src/data/content.ts contains the initial public portfolio and route slugs. Without Supabase the exported pages work with these records. The contact page shows GitHub, the admin area is unavailable and no inbox submissions are accepted. Only include public material in the seed and frontend source. Existing project routes are statically generated. New database projects use /projects/view/?id= followed by the record UUID. Add static slugs and rebuild for dedicated indexed URLs. Rebuild to remove historic metadata or embedded seed text. GitHub uses a one-hour client cache and local links on failure.
+| Case study | What I explored | Tools |
+| --- | --- | --- |
+| [Global Superstore](https://satish-morya-portfolio-production.up.railway.app/projects/superstore/) | Why did 24.5% of sales lines lose money even as total profit grew? I analyzed 51,290 line items by product and discount. | Python, MySQL, Power BI |
+| [DataNova](https://satish-morya-portfolio-production.up.railway.app/projects/datanova/) | How can a team keep charts up to date when someone edits a spreadsheet or adds a daily record? | React, TypeScript, SQLite |
+| [House Price Prediction](https://satish-morya-portfolio-production.up.railway.app/projects/house-price/) | A Flask form sends three inputs to a linear regression model. The six-home dataset illustrates the workflow and its limits. | Flask, scikit-learn |
+| [AgriLens](https://satish-morya-portfolio-production.up.railway.app/projects/agrilens/) | I’m working on aligning crop and climate records by location and year to compare harvest trends. | Pandas, Plotly |
 
-## Connect Supabase
+**Try the [interactive analysis](https://satish-morya-portfolio-production.up.railway.app/projects/superstore/).** Switch from Growth to Sales lines, then open the data table to compare profitable and loss-making transactions.
 
-1. Use a dedicated approved project. Apply supabase/migrations/001_portfolio.sql and 002_seed.sql in order. The content table stores typed JSON documents with publication flags and display order. Settings include profile, résumé, skill list and SEO description. Experience includes education. Project documents include one cover image, category and comma-separated technologies. The first four published projects by display order are featured.
-2. Disable public signups. Create an owner in Supabase Auth using its dashboard. From a trusted SQL session, insert the verified UUID with `insert into public.owners(user_id) values ('<owner UUID>');`. Never grant browser roles write access to owners. The server checks auth.uid() through RLS. The admin page shell is static. Only the authorized session can access protected data.
-3. Copy .env.example to .env.local. Supply the project URL and publishable key at build time. Never place a service-role key in client code. Rebuild and deploy. Open /admin/login/ and sign in. Test the inbox with a non-sensitive message, check draft visibility from a signed-out browser and confirm owner-only updates before public release.
-4. The portfolio bucket serves public files up to 5 MiB. Upload only public PDFs and PNG, JPEG or WebP images. Replacing a URL leaves the old object in storage. Remove superseded objects in the storage console. Use the résumé viewer’s print action for printing.
+## Run locally
 
-## Tests
+Use Node.js 24 and npm. The portfolio works with the included data and requires no account or API key.
 
-The route check inspects internal references and admin noindex tags. For a disposable local PostgreSQL check install @electric-sql/pglite in a test environment and run node tests/database.mjs from this directory. It simulates auth IDs and storage schema. It does not emulate live Supabase sessions or object transfers. The contact RPC checks field limits, a hidden field, three messages per sender per ten minutes and a global twenty per minute. Review traffic and add abuse controls as needed before expanding access.
+```sh
+git clone https://github.com/SatisMorya/satish-morya-portfolio.git
+cd satish-morya-portfolio
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000). Run `npm run check` to type-check the app, test database policies in a disposable database, build the static site and verify its routes.
+
+## Inside the repository
+
+| Path | Purpose |
+| --- | --- |
+| [src/app](src/app) | Next.js App Router pages, metadata, sitemap and styles |
+| [src/components](src/components) | Portfolio sections, Recharts analysis, artwork and optional admin interface |
+| [src/data/content.ts](src/data/content.ts) | Project case studies, profile and education |
+| [tests](tests) | Database, internal link and indexing checks |
+| [Dockerfile](Dockerfile) | Production build and Nginx runtime on Railway |
+
+[Deployment and maintenance](docs/deployment.md) · [Optional Supabase setup](docs/supabase.md) · [GitHub Actions](https://github.com/SatisMorya/satish-morya-portfolio/actions)

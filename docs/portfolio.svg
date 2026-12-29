@@ -1,0 +1,20 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 324" width="1200" height="324" role="img" aria-labelledby="brand">
+<title id="brand">Satish Morya · Data Analyst and AI/ML Developer · Jaipur, India</title>
+<defs>
+  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" fill="#bcbab2"/></pattern>
+  <path id="ridge" d="M559 334 Q642 313 709 238 T822 192 C874 234 924 51 977 114 S1030 229 1080 200 S1153 158 1228 224 L1228 350H590Z"/>
+  <g id="rows" stroke="#1c1c19" fill="#f8f7f2" stroke-width="2">
+    <use xlink:href="#ridge"/><use xlink:href="#ridge" y="6"/><use xlink:href="#ridge" y="12"/><use xlink:href="#ridge" y="18"/><use xlink:href="#ridge" y="24"/>
+  </g>
+</defs>
+<rect width="1200" height="324" fill="#f8f7f2"/>
+<rect x="645" y="20" width="550" height="300" fill="url(#dots)"/>
+<circle cx="918" cy="152" r="119" fill="#ff5024"/>
+<g xmlns:xlink="http://www.w3.org/1999/xlink">
+<use xlink:href="#rows"/><use xlink:href="#rows" x="-5" y="30"/><use xlink:href="#rows" x="-20" y="60"/><use xlink:href="#rows" x="-32" y="90"/><use xlink:href="#rows" x="-37" y="120"/><use xlink:href="#rows" x="-32" y="150"/><use xlink:href="#rows" x="-20" y="180"/><use xlink:href="#rows" y="210"/>
+</g>
+<g font-family="Arial, sans-serif" fill="#181816">
+<text x="56" y="77" font-family="monospace" font-size="19" letter-spacing="3">JAIPUR / INDIA</text>
+<text x="50" y="184" font-size="91" font-weight="bold" letter-spacing="-5">Satish Morya<tspan fill="#ff5024">.</tspan></text>
+<text x="56" y="246" font-size="31" letter-spacing="-.9">Data Analyst &amp; AI/ML Developer</text>
+</g></svg>

@@ -7,3 +7,7 @@ node_modules/
 *.tsbuildinfo
 
 .openai/
+
+*.log
+.DS_Store
+Thumbs.db

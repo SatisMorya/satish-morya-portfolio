@@ -8,7 +8,7 @@ ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_PORTRAIT
 ARG NEXT_PUBLIC_SUPABASE_URL
 ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-RUN npm run build && node tests/routes.mjs
+RUN npm run build && npm run test:routes
 
 FROM nginx:stable-alpine
 COPY --from=build /app/dist/ /usr/share/nginx/html/

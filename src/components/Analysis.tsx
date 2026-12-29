@@ -91,8 +91,8 @@ export default function Analysis() {
                 maxBarSize={94}
                 animationDuration={300}
               >
-                <Cell fill="#fa572c" />
-                <Cell fill="var(--fg)" />
+                <Cell fill="#9175ff" />
+                <Cell fill="var(--cyan)" />
               </Bar>
             </BarChart>
           </ResponsiveContainer>

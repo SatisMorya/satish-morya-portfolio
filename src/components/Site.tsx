@@ -31,6 +31,7 @@ import {
 } from "../data/content";
 import { db, safe, Entry } from "../data/db";
 import Terrain from "./Terrain";
+import { Headshot, Toolkit } from "./Identity";
 import Preview from "./Preview";
 const Analysis = dynamic(() => import("./Analysis"), {
   ssr: false,
@@ -239,7 +240,7 @@ function Certificate({ item }: { item: Entry["body"] }) {
   );
 }
 export default function Site({ route: r }: { route: string }) {
-  const [light, L] = useState(true),
+  const [light, L] = useState(false),
     [menu, M] = useState(false),
     [cat, C] = useState("All Projects"),
     [query, Q] = useState(""),
@@ -250,7 +251,10 @@ export default function Site({ route: r }: { route: string }) {
   useEffect(() => {
     L(document.documentElement.dataset.theme === "light");
     I(new URLSearchParams(location.search).get("id") || "");
-    Q(new URLSearchParams(location.search).get("q") || "");
+    const params = new URLSearchParams(location.search);
+    Q(params.get("q") || "");
+    const category = params.get("category");
+    if (category && categories.includes(category)) C(category);
     if (db && !r.startsWith("admin"))
       db.from("content")
         .select("*")
@@ -284,10 +288,13 @@ export default function Site({ route: r }: { route: string }) {
   const filtered = ps.filter(
     (p) =>
       (cat === "All Projects" || cat === p.category) &&
-      [p.title, p.summary, p.tags, p.category]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.toLowerCase().trim()),
+      (query.trim().toLowerCase() === "sql"
+        ? p.tags.split(",").includes("SQL") ||
+          p.tags.split(",").includes("MySQL")
+        : [p.title, p.summary, p.tags, p.category]
+            .join(" ")
+            .toLowerCase()
+            .includes(query.toLowerCase().trim())),
   );
   const home = !r,
     about = r === "about",
@@ -363,6 +370,7 @@ export default function Site({ route: r }: { route: string }) {
               </a>
             ) : (
               <a className="btn small" href="/contact/">
+                <Mail />
                 Let’s talk
               </a>
             )}
@@ -386,19 +394,18 @@ export default function Site({ route: r }: { route: string }) {
                   <Globe2 size={16} /> Jaipur, India <span>/</span> <Clock />
                 </div>
                 <h1>
-                  Satish <br />
-                  Morya<span>.</span>
+                  Satish Morya<span>.</span>
                 </h1>
                 <h3>{info.title}</h3>
                 <p>
                   {info.bio === profile.bio
-                    ? "I’m a final-year computer science student at Apex University. I use Python, SQL and Power BI to explore data and build interactive tools."
+                    ? "I turn raw data into interactive dashboards and build machine learning apps. I’m in my final year of computer science at Apex University."
                     : info.bio}
                 </p>
                 <div className="row buttons">
                   <a className="btn primary" href="#work">
                     <LayoutGrid />
-                    View projects
+                    Explore projects
                   </a>
                   <a
                     href={gh}
@@ -429,27 +436,21 @@ export default function Site({ route: r }: { route: string }) {
                 {info.availability && <p>{info.availability}</p>}
               </div>
               {portrait ? (
-                <figure className="profile-shot">
-                  <img
-                    src={portrait}
-                    alt="Satish Morya"
-                    fetchPriority="high"
-                    onError={() => failed(true)}
-                  />
-                </figure>
+                <Headshot src={portrait} onError={() => failed(true)} />
               ) : (
                 <Terrain />
               )}
             </div>
           </section>
         )}
+        {home && <Toolkit />}
         {(catalog || home) && (
           <section className="projects" id="work">
             <div className="wrap blockpad">
               <div className="heading">
                 <div>
                   <h2>
-                    {home ? "Selected work" : "All projects"}
+                    {home ? "Featured projects" : "All projects"}
                     <span>.</span>
                   </h2>
                 </div>
@@ -500,6 +501,23 @@ export default function Site({ route: r }: { route: string }) {
                     ))}
                   </div>
                 </>
+              )}
+              {catalog && ready && (
+                <div className="matches" aria-live="polite">
+                  {filtered.length}{" "}
+                  {filtered.length === 1 ? "project" : "projects"}
+                  {(query || cat !== "All Projects") && (
+                    <button
+                      onClick={() => {
+                        Q("");
+                        C("All Projects");
+                        window.history.replaceState(null, "", "/projects/");
+                      }}
+                    >
+                      Clear filters
+                    </button>
+                  )}
+                </div>
               )}
               {!ready ? (
                 "Loading projects…"

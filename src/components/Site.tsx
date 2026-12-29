@@ -32,6 +32,7 @@ import {
 import { db, safe, Entry } from "../data/db";
 import Terrain from "./Terrain";
 import { Headshot, Toolkit } from "./Identity";
+import Monogram from "./Monogram";
 import Preview from "./Preview";
 const Analysis = dynamic(() => import("./Analysis"), {
   ssr: false,
@@ -323,7 +324,7 @@ export default function Site({ route: r }: { route: string }) {
       <header>
         <div className="wrap bar">
           <a className="logo" href="/" aria-label="Satish Morya home">
-            SM<span>.</span>
+            <Monogram />
           </a>
           <nav className={menu ? "open" : ""}>
             {[

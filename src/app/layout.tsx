@@ -8,7 +8,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <link rel="icon" href="/icon.svg" />
+        <link rel="icon" href="/icon.svg?v=sm2" />
         <script
           dangerouslySetInnerHTML={{
             __html:

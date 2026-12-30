@@ -32,6 +32,7 @@ import {
 import { db, safe, Entry } from "../data/db";
 import Terrain from "./Terrain";
 import { Headshot, Toolkit } from "./Identity";
+import Finder from "./Finder";
 import Monogram from "./Monogram";
 import Preview from "./Preview";
 const Analysis = dynamic(() => import("./Analysis"), {
@@ -253,9 +254,10 @@ export default function Site({ route: r }: { route: string }) {
     L(document.documentElement.dataset.theme === "light");
     I(new URLSearchParams(location.search).get("id") || "");
     const params = new URLSearchParams(location.search);
-    Q(params.get("q") || "");
+    if (r === "projects") Q(params.get("q") || "");
     const category = params.get("category");
-    if (category && categories.includes(category)) C(category);
+    if (r === "projects" && category && categories.includes(category))
+      C(category);
     if (db && !r.startsWith("admin"))
       db.from("content")
         .select("*")
@@ -309,6 +311,32 @@ export default function Site({ route: r }: { route: string }) {
     ? ""
     : safe(info.photo) || process.env.NEXT_PUBLIC_PORTRAIT || "";
   const [focus, choose] = useState("All");
+  useEffect(() => {
+    if (!catalog) return;
+    function restore() {
+      const params = new URLSearchParams(location.search);
+      Q(params.get("q") || "");
+      const group = params.get("category") || "";
+      C(categories.includes(group) ? group : "All Projects");
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [catalog]);
+  function filterProjects(term: string, group: string) {
+    Q(term);
+    C(group);
+    const params = new URLSearchParams();
+    if (term) params.set("q", term);
+    if (group !== "All Projects") params.set("category", group);
+    historyReplace(params);
+  }
+  function historyReplace(params: URLSearchParams) {
+    window.history.replaceState(
+      window.history.state,
+      "",
+      location.pathname + (params.size ? "?" + params.toString() : ""),
+    );
+  }
   const featured = ps.slice(0, 4);
   const featuredGroups = Array.from(new Set(featured.map((p) => p.category)));
 
@@ -326,7 +354,7 @@ export default function Site({ route: r }: { route: string }) {
           <a className="logo" href="/" aria-label="Satish Morya home">
             <Monogram />
           </a>
-          <nav className={menu ? "open" : ""}>
+          <nav id="main-navigation" className={menu ? "open" : ""}>
             {[
               "Home",
               "Projects",
@@ -348,6 +376,11 @@ export default function Site({ route: r }: { route: string }) {
             })}
           </nav>
           <div className="row actions">
+            <Finder
+              items={ps}
+              destination={destination}
+              onOpen={() => M(false)}
+            />
             <button
               className="theme"
               aria-label={
@@ -377,6 +410,7 @@ export default function Site({ route: r }: { route: string }) {
             )}
             <button
               aria-label="Toggle navigation"
+              aria-controls="main-navigation"
               aria-expanded={menu}
               className="menu"
               onClick={() => M(!menu)}
@@ -389,13 +423,15 @@ export default function Site({ route: r }: { route: string }) {
       <main id="main">
         {home && (
           <section className="hero">
+            <div className="cosmos" aria-hidden="true" />
             <div className={"wrap stage" + (portrait ? " with-photo" : "")}>
               <div className="intro">
                 <div className="eyebrow hello">
                   <Globe2 size={16} /> Jaipur, India <span>/</span> <Clock />
                 </div>
                 <h1>
-                  Satish Morya<span>.</span>
+                  Satish <em>Morya</em>
+                  <span>.</span>
                 </h1>
                 <h3>{info.title}</h3>
                 <p>
@@ -497,7 +533,7 @@ export default function Site({ route: r }: { route: string }) {
                       aria-label="Search projects"
                       placeholder="Search by project or technology"
                       value={query}
-                      onChange={(e) => Q(e.target.value)}
+                      onChange={(e) => filterProjects(e.target.value, cat)}
                     />
                   </label>
                   <div className="row filters">
@@ -505,7 +541,7 @@ export default function Site({ route: r }: { route: string }) {
                       <button
                         className="chip"
                         key={k}
-                        onClick={() => C(k)}
+                        onClick={() => filterProjects(query, k)}
                         aria-pressed={cat === k}
                       >
                         {k}
@@ -521,9 +557,7 @@ export default function Site({ route: r }: { route: string }) {
                   {(query || cat !== "All Projects") && (
                     <button
                       onClick={() => {
-                        Q("");
-                        C("All Projects");
-                        window.history.replaceState(null, "", "/projects/");
+                        filterProjects("", "All Projects");
                       }}
                     >
                       Clear filters
@@ -537,8 +571,7 @@ export default function Site({ route: r }: { route: string }) {
                 <button
                   className="btn"
                   onClick={() => {
-                    Q("");
-                    C("All Projects");
+                    filterProjects("", "All Projects");
                   }}
                 >
                   No matches · Reset filters
@@ -559,9 +592,12 @@ export default function Site({ route: r }: { route: string }) {
                         <Preview p={p} />
                       </a>
                       <div className="cardbody">
-                        <small>
-                          {p.category} · {p.status}
-                        </small>
+                        <div className="project-meta">
+                          <small>{p.category}</small>
+                          <span className={p.status === "Live" ? "online" : ""}>
+                            {p.status}
+                          </span>
+                        </div>
                         <h3>
                           <a href={destination(p)}>{p.title}</a>
                         </h3>

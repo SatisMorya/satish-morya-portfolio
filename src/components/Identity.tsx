@@ -141,40 +141,6 @@ export function Headshot({
           onError={onError}
         />
       </div>
-      <svg className="silk" viewBox="0 0 1160 355" aria-hidden="true">
-        <defs>
-          <linearGradient id="thread">
-            <stop stopColor="#7055fc" stopOpacity="0" />
-            <stop offset=".26" stopColor="#7350ff" />
-            <stop offset=".5" stopColor="#c3b2ff" />
-            <stop offset=".75" stopColor="#76e9ff" />
-            <stop offset="1" stopColor="#6e59fc" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {Array.from({ length: 40 }, (_, i) => (
-          <path
-            key={i}
-            d={
-              "M0 " +
-              (218 + i * 3) +
-              " C230 " +
-              (404 - i * 4) +
-              " 315 " +
-              (56 + i * 6) +
-              " 510 " +
-              (165 + i * 2) +
-              " S820 " +
-              (220 - i * 5) +
-              " 1160 " +
-              i * 4
-            }
-            fill="none"
-            stroke="url(#thread)"
-            strokeWidth={i % 10 === 0 ? 1.55 : 0.82}
-            opacity={i % 10 === 0 ? 0.9 : 0.42}
-          />
-        ))}
-      </svg>
       {(
         [
           ["Data Analytics", "Analytics", ChartNoAxesCombined, "metrics"],

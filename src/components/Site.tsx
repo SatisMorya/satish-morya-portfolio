@@ -1,11 +1,13 @@
 "use client";
 import { useState, useEffect, useRef, FormEvent } from "react";
 import dynamic from "next/dynamic";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   Linkedin,
   Globe2,
-  LayoutGrid,
+  ArrowDownRight,
+  ArrowUpRight,
+  Eye,
   Github,
   Sun,
   Moon,
@@ -211,6 +213,59 @@ function Links({ p }: { p: Project }) {
     </div>
   );
 }
+function QuickView({ p }: { p: Project }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const label = "preview-" + p.slug;
+  return (
+    <>
+      <button
+        className="preview-trigger"
+        aria-haspopup="dialog"
+        aria-label={"Quick view of " + p.title}
+        onClick={() => dialog.current?.showModal()}
+      >
+        <Eye size={16} /> Quick view
+      </button>
+      <dialog
+        ref={dialog}
+        className="project-dialog"
+        aria-labelledby={label}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialog.current?.close();
+        }}
+      >
+        <div>
+          <div className="preview-top">
+            <span>{p.category}</span>
+            <button
+              aria-label="Close preview"
+              onClick={() => dialog.current?.close()}
+            >
+              <X size={20} />
+            </button>
+          </div>
+          <div className="preview-content">
+            <h2 id={label}>{p.title}</h2>
+            <p>{p.summary}</p>
+            <div className="tags">
+              {p.tags.split(",").map((t) => (
+                <span key={t}>{t}</span>
+              ))}
+            </div>
+            {p.result && <blockquote>{p.result}</blockquote>}
+            <div className="row">
+              <a className="btn primary" href={destination(p)}>
+                View case study <ArrowUpRight />
+              </a>
+              <Links p={p} />
+            </div>
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 function Certificate({ item }: { item: Entry["body"] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
@@ -242,6 +297,8 @@ function Certificate({ item }: { item: Entry["body"] }) {
   );
 }
 export default function Site({ route: r }: { route: string }) {
+  const reducedMotion = useReducedMotion();
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [light, L] = useState(false),
     [menu, M] = useState(false),
     [cat, C] = useState("All Projects"),
@@ -250,6 +307,26 @@ export default function Site({ route: r }: { route: string }) {
     [rows, R] = useState<Entry[]>([]),
     [id, I] = useState(""),
     [ready, D] = useState(!db);
+  useEffect(() => {
+    if (!menu) return;
+    const closeOutside = (e: Event) => {
+      if (
+        e.target instanceof Element &&
+        !e.target.closest("#main-navigation, .menu")
+      )
+        M(false);
+    };
+    const desktop = matchMedia("(min-width: 801px)");
+    const close = () => M(false);
+    desktop.addEventListener("change", close);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      desktop.removeEventListener("change", close);
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [menu]);
   useEffect(() => {
     L(document.documentElement.dataset.theme === "light");
     I(new URLSearchParams(location.search).get("id") || "");
@@ -268,7 +345,13 @@ export default function Site({ route: r }: { route: string }) {
           D(true);
         });
     function esc(e: KeyboardEvent) {
-      if (e.key === "Escape") M(false);
+      if (
+        e.key === "Escape" &&
+        menuButton.current?.getAttribute("aria-expanded") === "true"
+      ) {
+        M(false);
+        menuButton.current.focus();
+      }
     }
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
@@ -409,11 +492,22 @@ export default function Site({ route: r }: { route: string }) {
               </a>
             )}
             <button
+              ref={menuButton}
               aria-label="Toggle navigation"
               aria-controls="main-navigation"
               aria-expanded={menu}
               className="menu"
-              onClick={() => M(!menu)}
+              onClick={() => {
+                M(!menu);
+                if (!menu)
+                  requestAnimationFrame(() =>
+                    document
+                      .querySelector<HTMLAnchorElement>(
+                        "#main-navigation.open a",
+                      )
+                      ?.focus(),
+                  );
+              }}
             >
               {menu ? <X /> : <Menu />}
             </button>
@@ -424,6 +518,29 @@ export default function Site({ route: r }: { route: string }) {
         {home && (
           <section className="hero">
             <div className="cosmos" aria-hidden="true" />
+            <svg
+              className="signal"
+              viewBox="0 0 1440 640"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="flow">
+                  <stop stopColor="#8472ff" stopOpacity="0" />
+                  <stop offset=".44" stopColor="#9687ff" />
+                  <stop offset=".76" stopColor="#7455ff" />
+                  <stop offset="1" stopColor="#5de1ff" />
+                </linearGradient>
+              </defs>
+              <g fill="none" stroke="url(#flow)" strokeWidth="1">
+                {Array.from({ length: 28 }, (_, i) => (
+                  <path
+                    key={i}
+                    d={`M 310 ${645 - i * 3} C 670 ${660 - i * 8}, 700 ${175 + i * 13}, 980 ${342 + i * 5} S 1320 ${450 - i * 14}, 1490 ${90 + i * 5}`}
+                  />
+                ))}
+              </g>
+            </svg>
             <div className={"wrap stage" + (portrait ? " with-photo" : "")}>
               <div className="intro">
                 <div className="eyebrow hello">
@@ -435,25 +552,13 @@ export default function Site({ route: r }: { route: string }) {
                 </h1>
                 <h3>{info.title}</h3>
                 <p>
-                  {info.bio === profile.bio &&
-                  ps.some((p) => p.slug === "superstore") ? (
-                    <>
-                      I’m a final-year computer science student at Apex
-                      University, specializing in AI and machine learning. In my{" "}
-                      <a href="/projects/superstore/" className="intro-study">
-                        Global Superstore analysis
-                      </a>
-                      , I used Python and SQL to identify 184 products that sold
-                      well but lost money.
-                    </>
-                  ) : (
-                    info.bio
-                  )}
+                  {info.bio === profile.bio
+                    ? "I build dashboards and machine learning apps with Python and SQL. I’m finishing my computer science degree at Apex University in Jaipur."
+                    : info.bio}
                 </p>
                 <div className="row buttons">
                   <a className="btn primary" href="#work">
-                    <LayoutGrid />
-                    Explore projects
+                    Explore projects <ArrowDownRight />
                   </a>
                   <a
                     href={gh}
@@ -481,6 +586,12 @@ export default function Site({ route: r }: { route: string }) {
                     </a>
                   )}
                 </div>
+                {ps.some((p) => p.slug === "superstore") && (
+                  <a className="study-link" href="/projects/superstore/">
+                    <ChartColumn size={18} /> Superstore: 184 products that lost
+                    money <ArrowUpRight size={16} />
+                  </a>
+                )}
                 {info.availability && <p>{info.availability}</p>}
               </div>
               {portrait ? (
@@ -504,7 +615,7 @@ export default function Site({ route: r }: { route: string }) {
                 </div>
                 {home && (
                   <a className="textlink" href="/projects/">
-                    View all projects
+                    View all projects <ArrowUpRight size={18} />
                   </a>
                 )}
               </div>
@@ -584,13 +695,17 @@ export default function Site({ route: r }: { route: string }) {
                       )
                     : filtered
                   ).map((p) => (
-                    <motion.article whileHover={{ y: -3 }} key={p.slug}>
+                    <motion.article
+                      whileHover={reducedMotion ? undefined : { y: -4 }}
+                      key={p.slug}
+                    >
                       <a
                         href={destination(p)}
                         aria-label={"Explore " + p.title}
                       >
                         <Preview p={p} />
                       </a>
+                      <QuickView p={p} />
                       <div className="cardbody">
                         <div className="project-meta">
                           <small>{p.category}</small>
@@ -609,7 +724,7 @@ export default function Site({ route: r }: { route: string }) {
                         </div>
                         <div className="row">
                           <a className="textlink" href={destination(p)}>
-                            View case study
+                            View case study <ArrowUpRight size={17} />
                           </a>
                           <Links p={p} />
                         </div>

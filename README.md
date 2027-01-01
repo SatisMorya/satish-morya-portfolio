@@ -13,7 +13,9 @@ I’m Satish, a final-year computer science student at Apex University specializ
 | [House Price Prediction](https://satish-morya-portfolio-production.up.railway.app/projects/house-price/) | A Flask form sends three inputs to a linear regression model. The six-home dataset illustrates the workflow and its limits. | Flask, scikit-learn |
 | [AgriLens](https://satish-morya-portfolio-production.up.railway.app/projects/agrilens/) | I’m working on aligning crop and climate records by location and year to compare harvest trends. | Pandas, Plotly |
 
-**Try the [interactive analysis](https://satish-morya-portfolio-production.up.railway.app/projects/superstore/).** Switch from Growth to Sales lines, then open the data table to compare profitable and loss-making transactions.
+**Try the [interactive analysis](https://satish-morya-portfolio-production.up.railway.app/projects/superstore/).** Select Categories to compare profit margins. Furniture earned $6.90 per $100 in sales, compared with $14 for Technology.
+
+[Download the offline dashboard](https://github.com/SatisMorya/Global_Superstore_Data_Analysis/raw/refs/heads/main/dashboard/Global-Superstore.html) and open the HTML file in a browser. Select Furniture in Overview to explore individual products across 51,290 sales lines.
 
 ## Run locally
 
